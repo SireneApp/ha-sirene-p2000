@@ -1,5 +1,17 @@
 # Wijzigingen
 
+## 1.2.2 (veiligheid)
+
+- Oude meldingen gaan nooit meer als live event af, ook niet na een lange uitval of via de webhook (alleen de laatste
+  10 minuten). Zo gaan je automaties niet ineens tientallen keren af na een storing.
+- Diagnose-download haalt nu ook je thuislocatie (uit het webhookfilter), plaats en capcodes weg.
+- Webhook: eerst de koppen controleren, berichten groter dan 256 kB weigeren, handtekening als bytes vergelijken en
+  hooguit één waarschuwing per minuut bij vreemde verzoeken.
+- Een tweede item toevoegen stuurt je bestaande sleutel niet meer naar de browser: laat het veld leeg om hem te hergebruiken.
+- Direct ontvangen uitgezet? Dan wordt de webhook ook bij Sirene verwijderd.
+- Grenzen op attributen (eenheden, samenvatting) en strengere controle van binnenkomende gegevens.
+- Geen doorverwijzingen meer volgen met de sleutel.
+
 ## 1.2.1
 
 - De integratie stelt zich voor aan Sirene (`User-Agent: Sirene-HA/<versie>`), zodat we zien welke versie er draait.

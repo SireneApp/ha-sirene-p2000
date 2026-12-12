@@ -1,6 +1,6 @@
 """Sirene P2000 voor Home Assistant: constanten."""
 DOMAIN = "sirene_p2000"
-VERSION = "1.2.1"   # gelijk aan manifest.json; gaat mee in de User-Agent
+VERSION = "1.2.2"   # gelijk aan manifest.json; gaat mee in de User-Agent
 BASE_URL = "https://api.sireneapp.nl/open/v1"
 EVENT = "sirene_p2000_melding"
 SCAN_SECONDS = 15            # pollen zonder webhook

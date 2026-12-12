@@ -152,3 +152,27 @@ async def test_user_agent_names_the_integration(hass, aioclient_mock):
     await SireneClient(async_get_clientsession(hass), "sk_test").me()
     headers = aioclient_mock.mock_calls[-1][3]
     assert headers["User-Agent"].startswith(f"Sirene-HA/{VERSION} HomeAssistant/")
+
+
+def test_verify_rejects_non_ascii_signature_without_error():
+    from custom_components.sirene_p2000.push import verify
+    import time
+    ts = str(int(time.time()))
+    assert verify("whsec_x", ts, "sha256=é" + "0" * 63, b"{}") is False
+    assert verify("whsec_x", ts, None, b"{}") is False
+
+
+def test_diagnostics_redacts_home_and_hook():
+    from homeassistant.components.diagnostics import async_redact_data
+    from custom_components.sirene_p2000.diagnostics import REDACT
+    data = {"api_key": "sk_x", "latitude": 52.1, "hook_filter": {"lat": 52.1, "lon": 5.1}, "city": "Utrecht",
+            "capcodes": ["1234567"], "hook_secret": "whsec"}
+    out = async_redact_data(data, REDACT)
+    flat = repr(out)
+    assert "52.1" not in flat and "Utrecht" not in flat and "1234567" not in flat and "whsec" not in flat and "sk_x" not in flat
+
+
+def test_old_messages_never_fire():
+    from custom_components.sirene_p2000.coordinator import _age_minutes
+    from custom_components.sirene_p2000.const import CATCH_UP_MINUTES
+    assert _age_minutes({"time": "2026-01-01T00:00:00Z"}) > CATCH_UP_MINUTES

@@ -48,20 +48,21 @@ def summary(data: dict) -> dict:
     wd = status.get("withdrawn")
     timeline = ctx.get("timeline") or []
     heli = [r for r in timeline if r.get("category") == "heli"]
-    units = [{k: u.get(k) for k in ("discipline", "label", "call_sign", "station")} for u in ctx.get("units") or []]
+    all_units = ctx.get("units") or []
+    units = [{k: u.get(k) for k in ("discipline", "label", "call_sign", "station")} for u in all_units[:30]]
     loc = inc.get("location") or {}
     return {
         "incident_id": inc.get("id"),
         "headline": ctx.get("headline") or inc.get("title"),
-        "summary": ctx.get("summary"),
+        "summary": (ctx.get("summary") or "")[:1000] or None,
         "status": "ingetrokken" if wd and wd.get("full") else ("lopend" if status.get("ongoing") else "afgerond"),
         "grip": ctx.get("grip"), "scale": ctx.get("scale"), "big": ctx.get("big"),
         "city": inc.get("city"), "street": inc.get("street"),
         "latitude": loc.get("lat"), "longitude": loc.get("lon"),
         "started_at": inc.get("started_at"), "last_update": inc.get("last_update"),
         "message_count": inc.get("message_count"),
-        "services": ctx.get("services"),
-        "units": units, "unit_count": len(units),
+        "services": (ctx.get("services") or [])[:10],
+        "units": units, "unit_count": len(all_units),
         "heli": heli[-1].get("title") if heli else None,
         "timeline": [{k: r.get(k) for k in ("time", "category", "title", "detail")} for r in timeline[-12:]],
         "news": [{k: n.get(k) for k in ("title", "source", "url")} for n in (ctx.get("news") or [])[:5]],
@@ -88,7 +89,7 @@ class IncidentTracker:
     def follow(self, msg: dict) -> None:
         """Nieuwe melding: haar incident gaan volgen (of de volgtijd verlengen)."""
         iid = msg.get("incident_id")
-        if not iid:
+        if not isinstance(iid, int) or isinstance(iid, bool) or iid <= 0:
             return
         if iid in self.tracked:
             self.tracked[iid]["until"] = time.time() + INCIDENT_HOURS * 3600

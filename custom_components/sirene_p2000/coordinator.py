@@ -107,7 +107,7 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
     @callback
     def _accept(self, msg: dict, fire: bool, via: str) -> bool:
         mid = msg.get("id")
-        if mid is None or mid in self._seen_set:
+        if not isinstance(mid, int) or isinstance(mid, bool) or mid in self._seen_set:
             return False
         if len(self.seen) == self.seen.maxlen:
             self._seen_set.discard(self.seen[0])
@@ -127,7 +127,7 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
     @callback
     def async_push(self, msg: dict) -> None:
         """Een melding van de webhook (push.py)."""
-        if self._accept(msg, fire=True, via="push"):
+        if self._accept(msg, fire=_age_minutes(msg) <= CATCH_UP_MINUTES, via="push"):
             self.async_set_updated_data(self._data())
 
     def _data(self) -> dict:
@@ -153,7 +153,7 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
                 catching_up = not self.seen
                 data = await self.client.messages(self.filters, self.poll_id, limit=100)
                 for m in data.get("messages") or []:   # oudste eerst
-                    fire = not catching_up or _age_minutes(m) <= CATCH_UP_MINUTES
+                    fire = _age_minutes(m) <= CATCH_UP_MINUTES   # oud = alleen bijwerken, geen event (ook na lange uitval)
                     self._accept(m, fire=fire, via="catch_up" if catching_up else "poll")
                 self.poll_id = data.get("last_id") or self.poll_id
                 if catching_up and self.latest is None:   # niets gemist: toon de nieuwste als stand
@@ -164,7 +164,11 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
             raise ConfigEntryAuthFailed(str(e)) from e
         except SireneRateLimit as e:
             self.rate_limited_until = datetime.now(timezone.utc) + timedelta(seconds=e.retry_after)
-            raise UpdateFailed(str(e), retry_after=e.retry_after) from e
+            try:
+                err = UpdateFailed(str(e), retry_after=e.retry_after)
+            except TypeError:   # HA vóór retry_after: gewoon het volgende interval
+                err = UpdateFailed(str(e))
+            raise err from e
         except SireneError as e:
             raise UpdateFailed(str(e)) from e
         self.rate_limited_until = None

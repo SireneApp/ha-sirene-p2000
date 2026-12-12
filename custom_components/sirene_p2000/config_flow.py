@@ -135,7 +135,7 @@ class SireneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         errors: dict[str, str] = {}
         if user_input is not None:
-            key = "".join(user_input[CONF_KEY].split())
+            key = "".join((user_input.get(CONF_KEY) or "").split()) or self._known_key()
             errors = _main_errors(user_input)
             if not errors and (err := await _check_key(self.hass, key)):
                 errors["base"] = err
@@ -146,7 +146,9 @@ class SireneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self._create(_area_values(AREA_NL, {}))
                 return await self.async_step_area()
         d = user_input or {}
-        schema = {vol.Required(CONF_KEY, default=d.get(CONF_KEY, self._known_key())): KEY_SELECTOR,
+        # een bestaande sleutel gaat niet als standaardwaarde naar de browser: leeg laten = die van je andere item
+        key_field = vol.Optional(CONF_KEY) if self._known_key() else vol.Required(CONF_KEY)
+        schema = {key_field: KEY_SELECTOR,
                   vol.Optional(CONF_NAME, default=d.get(CONF_NAME, "")): str,
                   **_main_schema(d)}
         return self.async_show_form(step_id="user", data_schema=vol.Schema(schema), errors=errors)

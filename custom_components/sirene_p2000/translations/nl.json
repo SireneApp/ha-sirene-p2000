@@ -17,7 +17,7 @@
         },
         "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Wil je meerdere plekken volgen (bijvoorbeeld Thuis en Werk)? Voeg de integratie dan nog een keer toe met dezelfde sleutel.",
         "data_description": {
-          "api_key": "Begint met sk_",
+          "api_key": "Begint met sk_. Heb je al een Sirene-item? Dan mag je dit leeg laten: we gebruiken dezelfde sleutel.",
           "name": "Bijvoorbeeld Thuis of Werk. Leeg = automatisch.",
           "services": "Niets aangevinkt = alle diensten",
           "types": "Leeg = alle soorten",

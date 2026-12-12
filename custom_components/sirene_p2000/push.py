@@ -26,6 +26,15 @@ from .coordinator import SireneCoordinator, hook_filter
 
 log = logging.getLogger(__name__)
 MAX_SKEW_S = 300
+MAX_BODY = 256 * 1024      # een melding is een paar kB
+_last_warn = [0.0]
+
+
+def _warn(msg: str) -> None:
+    """Hooguit één waarschuwing per minuut: een vreemde POST mag het logboek niet volspammen."""
+    if time.monotonic() - _last_warn[0] > 60:
+        _last_warn[0] = time.monotonic()
+        log.warning(msg)
 
 
 def verify(secret: str, ts: str | None, sig: str | None, body: bytes, now: float | None = None) -> bool:
@@ -37,7 +46,7 @@ def verify(secret: str, ts: str | None, sig: str | None, body: bytes, now: float
     except ValueError:
         return False
     want = "sha256=" + hmac.new(secret.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(want, sig)
+    return hmac.compare_digest(want.encode(), sig.encode("utf-8", "replace"))   # bytes: ook niet-ASCII geeft False
 
 
 async def _public_url(hass: HomeAssistant, webhook_id: str) -> str | None:
@@ -62,10 +71,19 @@ async def async_enable(hass: HomeAssistant, entry: ConfigEntry, coord: SireneCoo
     webhook_id = data.get(CONF_WEBHOOK_ID) or webhook.async_generate_id()
 
     async def handle(hass: HomeAssistant, wid: str, request: web.Request) -> web.Response:
-        body = await request.read()
+        ts, sig = request.headers.get("X-Sirene-Timestamp"), request.headers.get("X-Sirene-Signature")
         secret = entry.data.get(CONF_HOOK_SECRET) or ""
-        if not verify(secret, request.headers.get("X-Sirene-Timestamp"), request.headers.get("X-Sirene-Signature"), body):
-            log.warning("Sirene-webhook met ongeldige handtekening genegeerd")
+        if not ts or not sig or not secret or (request.content_length or 0) > MAX_BODY:
+            _warn("Sirene-webhook zonder geldige koppen genegeerd")
+            return web.Response(status=401)
+        body = b""
+        while len(body) <= MAX_BODY:   # read(n) geeft per keer hooguit één stuk: doorlezen tot het einde of de grens
+            chunk = await request.content.read(65536)
+            if not chunk:
+                break
+            body += chunk
+        if len(body) > MAX_BODY or not verify(secret, ts, sig, body):
+            _warn("Sirene-webhook met ongeldige handtekening genegeerd")
             return web.Response(status=401)
         try:
             payload = json.loads(body)
@@ -110,6 +128,19 @@ async def async_enable(hass: HomeAssistant, entry: ConfigEntry, coord: SireneCoo
 def _save(hass: HomeAssistant, entry: ConfigEntry, values: dict) -> None:
     if any(entry.data.get(k) != v for k, v in values.items()):
         hass.config_entries.async_update_entry(entry, data={**entry.data, **values})
+
+
+async def async_disable(hass: HomeAssistant, entry: ConfigEntry, client) -> None:
+    """Direct ontvangen uitgezet: de webhook bij Sirene weghalen (anders blijft Sirene naar een dicht adres posten)."""
+    if not (hook_id := entry.data.get(CONF_HOOK_ID)):
+        return
+    try:
+        await client.delete_hook(hook_id)
+    except SireneError as e:
+        log.debug("webhook %s niet verwijderd: %s", hook_id, e)
+        return
+    data = {k: v for k, v in entry.data.items() if k not in (CONF_HOOK_ID, CONF_HOOK_SECRET, CONF_HOOK_URL, CONF_HOOK_FILTER)}
+    hass.config_entries.async_update_entry(entry, data=data)
 
 
 async def async_remove(hass: HomeAssistant, entry: ConfigEntry, client) -> None:

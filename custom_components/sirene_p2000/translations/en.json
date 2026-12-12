@@ -17,7 +17,7 @@
         },
         "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Want to follow several places (for example Home and Work)? Add the integration again with the same key.",
         "data_description": {
-          "api_key": "Starts with sk_",
+          "api_key": "Starts with sk_. Already have a Sirene entry? Leave this empty to reuse its key.",
           "name": "For example Home or Work. Empty = automatic.",
           "services": "Nothing selected = all services",
           "types": "Empty = all types",

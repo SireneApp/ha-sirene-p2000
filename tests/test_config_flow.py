@@ -1,6 +1,7 @@
 """Instelscherm: gebieden, capcodes, sleutelfouten, meerdere items, reauth en opties."""
 from __future__ import annotations
 
+import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -38,11 +39,11 @@ async def test_nl_with_capcodes_and_second_entry_same_key(hass, aioclient_mock):
     MockConfigEntry(domain=DOMAIN, title="Thuis", data={"api_key": KEY}).add_to_hass(hass)
     r = await _start(hass)
     key_field = next(f for f in r["data_schema"].schema if str(f) == "api_key")
-    assert key_field.default() == KEY            # sleutel van het eerste item vooraf ingevuld
-    r = await hass.config_entries.flow.async_configure(
-        r["flow_id"], {"api_key": KEY, "name": "", **MAIN, "area": "nl", "capcodes": "1234567, 0123456"})
+    assert key_field.default is vol.UNDEFINED   # de bestaande sleutel gaat niet naar de browser
+    r = await hass.config_entries.flow.async_configure(   # leeg = de sleutel van het eerste item
+        r["flow_id"], {"name": "", **MAIN, "area": "nl", "capcodes": "1234567, 0123456"})
     assert r["type"] is FlowResultType.CREATE_ENTRY and r["title"] == "P2000 capcode 1234567, 0123456"
-    assert r["data"]["capcodes"] == ["1234567", "0123456"]
+    assert r["data"]["capcodes"] == ["1234567", "0123456"] and r["data"]["api_key"] == KEY
 
 
 async def test_bad_capcode_and_bad_key(hass, aioclient_mock):

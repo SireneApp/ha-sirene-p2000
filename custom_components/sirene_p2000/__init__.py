@@ -64,6 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SireneConfigEntry) -> bo
     entry.async_on_unload(entry.add_update_listener(_updated))
     if {**entry.data, **entry.options}.get(CONF_PUSH, True):
         entry.async_create_background_task(hass, push.async_enable(hass, entry, coord), f"{DOMAIN} webhook")
+    else:
+        entry.async_create_background_task(hass, push.async_disable(hass, entry, coord.client), f"{DOMAIN} webhook uit")
     return True
 
 

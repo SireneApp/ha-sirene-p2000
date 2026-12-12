@@ -35,5 +35,5 @@ def message_attributes(m: dict | None) -> dict:
         "region": (m.get("region") or {}).get("name"), "type": (m.get("type") or {}).get("label"),
         "type_code": (m.get("type") or {}).get("code"), "incident_id": m.get("incident_id"),
         "latitude": loc.get("lat"), "longitude": loc.get("lon"),
-        "distance_km": m.get("distance_km"), "direction": m.get("direction"), "units": m.get("units"),
+        "distance_km": m.get("distance_km"), "direction": m.get("direction"), "units": (m.get("units") or [])[:20],
     }

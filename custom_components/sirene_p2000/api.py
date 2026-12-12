@@ -35,6 +35,7 @@ class SireneClient:
                    json: dict | None = None) -> Any:
         try:
             async with self._session.request(method, f"{BASE_URL}{path}", params=params or [], json=json,
+                                             allow_redirects=False,   # sleutel nooit mee naar een ander adres
                                              headers={"Authorization": f"Bearer {self._key}",
                                                       "User-Agent": USER_AGENT},
                                              timeout=aiohttp.ClientTimeout(total=15)) as r:
