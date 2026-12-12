@@ -56,6 +56,9 @@ Handig voor vrijwilligers: kies gebied *Heel Nederland* en vul je capcode in.
 een webhook bij Sirene aan. Meldingen komen dan binnen enkele seconden binnen. Zonder publiek adres haalt hij elke
 15 seconden op. In de diagnose zie je welke van de twee actief is.
 
+**Eén sleutel per abonnement**: maak je in de app een nieuwe sleutel, dan stopt de oude. Home Assistant vraagt dan
+om de nieuwe (melding *Opnieuw verifiëren*); daarna loopt alles door.
+
 **Meerdere plekken** (bijvoorbeeld Thuis en Werk): voeg de integratie nog een keer toe met dezelfde sleutel. Elk item
 krijgt eigen entiteiten; events vertellen via `area_name` bij welk item ze horen.
 

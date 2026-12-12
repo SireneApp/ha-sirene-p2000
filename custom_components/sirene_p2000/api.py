@@ -5,7 +5,12 @@ from typing import Any
 
 import aiohttp
 
-from .const import BASE_URL
+from homeassistant.const import __version__ as HA_VERSION
+
+from .const import BASE_URL, VERSION
+
+# Sirene ziet zo dat het om deze integratie gaat (portaal Gebruik); geen gegevens over de gebruiker
+USER_AGENT = f"Sirene-HA/{VERSION} HomeAssistant/{HA_VERSION}"
 
 
 class SireneError(Exception):
@@ -30,7 +35,8 @@ class SireneClient:
                    json: dict | None = None) -> Any:
         try:
             async with self._session.request(method, f"{BASE_URL}{path}", params=params or [], json=json,
-                                             headers={"Authorization": f"Bearer {self._key}"},
+                                             headers={"Authorization": f"Bearer {self._key}",
+                                                      "User-Agent": USER_AGENT},
                                              timeout=aiohttp.ClientTimeout(total=15)) as r:
                 if r.status in (401, 402):
                     raise SireneAuthError(await _detail(r) or "sleutel ongeldig")

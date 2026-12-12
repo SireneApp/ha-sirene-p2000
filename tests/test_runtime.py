@@ -139,3 +139,16 @@ async def test_get_incident_action_and_diagnostics(hass, aioclient_mock):
     from custom_components.sirene_p2000.diagnostics import async_get_config_entry_diagnostics
     d = await async_get_config_entry_diagnostics(hass, entry)
     assert d["entry"]["data"]["api_key"] == "**REDACTED**" and KEY not in str(d) and "52.09" not in str(d)
+
+
+async def test_user_agent_names_the_integration(hass, aioclient_mock):
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from custom_components.sirene_p2000.api import SireneClient
+    from custom_components.sirene_p2000.const import VERSION
+    import json, pathlib
+    manifest = json.loads((pathlib.Path(__file__).parents[1] / "custom_components/sirene_p2000/manifest.json").read_text())
+    assert manifest["version"] == VERSION
+    aioclient_mock.get(f"{BASE}/me", json={"ok": True})
+    await SireneClient(async_get_clientsession(hass), "sk_test").me()
+    headers = aioclient_mock.mock_calls[-1][3]
+    assert headers["User-Agent"].startswith(f"Sirene-HA/{VERSION} HomeAssistant/")

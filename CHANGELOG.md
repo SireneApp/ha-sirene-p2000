@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.2.1
+
+- De integratie stelt zich voor aan Sirene (`User-Agent: Sirene-HA/<versie>`), zodat we zien welke versie er draait.
+- Uitleg: er hoort één API-sleutel bij een Sirene Pro-abonnement. Maak je in de app een nieuwe, dan stopt de oude;
+  Home Assistant vraagt je dan om de nieuwe sleutel. Je webhook gaat vanzelf mee.
+
 ## 1.2.0 (12-12-2026)
 - **Incident-updates**: het incident van elke melding wordt 4 uur gevolgd. Nieuwe regels in het verloop (opschaling,
   GRIP, traumaheli opgestegen/geland, ambulance of brandweer vertrokken/ter plaatse, ingetrokken, verkeer) worden event
