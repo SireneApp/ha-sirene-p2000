@@ -16,25 +16,30 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import SireneAuthError, SireneClient, SireneError
-from .const import (CONF_CITY, CONF_KEY, CONF_MAX_LEVEL, CONF_RADIUS, CONF_REGIONS, CONF_SERVICES, DOMAIN, EVENT,
-                    SCAN_SECONDS)
+from .const import (AREA_CITY, AREA_RADIUS, AREA_REGIONS, CONF_AREA, CONF_CITY, CONF_KEY, CONF_LAT, CONF_LON,
+                    CONF_MAX_LEVEL, CONF_RADIUS, CONF_REGIONS, CONF_SERVICES, DOMAIN, EVENT, SCAN_SECONDS)
 
 log = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
 
 
 def filters_of(hass: HomeAssistant, opts: dict) -> list[tuple[str, object]]:
+    """Instellingen → API-filters. Zonder 'area' (1.0.0) gelden alle ingevulde filters, met de HA-thuislocatie."""
     out: list[tuple[str, object]] = []
+    area = opts.get(CONF_AREA)
     for r in opts.get(CONF_REGIONS) or []:
-        out.append(("region", int(r)))
+        if area in (None, AREA_REGIONS):
+            out.append(("region", int(r)))
     for s in opts.get(CONF_SERVICES) or []:
         out.append(("service", s))
-    if opts.get(CONF_MAX_LEVEL):
+    if opts.get(CONF_MAX_LEVEL) and int(opts[CONF_MAX_LEVEL]) < 9:
         out.append(("max_level", int(opts[CONF_MAX_LEVEL])))
-    if opts.get(CONF_CITY):
+    if opts.get(CONF_CITY) and area in (None, AREA_CITY):
         out.append(("city", opts[CONF_CITY]))
-    if opts.get(CONF_RADIUS):
-        out += [("lat", hass.config.latitude), ("lon", hass.config.longitude), ("radius_km", float(opts[CONF_RADIUS]))]
+    if opts.get(CONF_RADIUS) and area in (None, AREA_RADIUS):
+        lat = opts.get(CONF_LAT) or hass.config.latitude
+        lon = opts.get(CONF_LON) or hass.config.longitude
+        out += [("lat", round(lat, 5)), ("lon", round(lon, 5)), ("radius_km", float(opts[CONF_RADIUS]))]
     return out
 
 
@@ -43,6 +48,7 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
         super().__init__(hass, log, name=DOMAIN, config_entry=entry, update_interval=timedelta(seconds=SCAN_SECONDS))
         self.client = SireneClient(async_get_clientsession(hass), entry.data[CONF_KEY])
         self.filters = filters_of(hass, {**entry.data, **entry.options})
+        self.entry_id, self.area_name = entry.entry_id, entry.title
         self.last_id: int | None = None
         self.latest: dict | None = None
 
@@ -60,7 +66,7 @@ class SireneCoordinator(DataUpdateCoordinator[dict]):
         except SireneError as e:
             raise UpdateFailed(str(e)) from e
         for m in data.get("messages") or []:   # oudste eerst
-            self.hass.bus.async_fire(EVENT, m)
+            self.hass.bus.async_fire(EVENT, {**m, "config_entry_id": self.entry_id, "area_name": self.area_name})
             self.latest = m
         self.last_id = data.get("last_id") or self.last_id
         return {"latest": self.latest, "attribution": data.get("attribution")}

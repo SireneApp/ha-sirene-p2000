@@ -3,31 +3,59 @@
     "step": {
       "user": {
         "title": "Sirene P2000",
-        "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Laat filters leeg voor heel Nederland.",
+        "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Wil je meerdere plekken volgen (bijvoorbeeld Thuis en Werk)? Voeg de integratie dan nog een keer toe met dezelfde sleutel.",
         "data": {
-          "api_key": "API-sleutel (sk_…)",
-          "regions": "Veiligheidsregio's",
+          "api_key": "API-sleutel",
+          "name": "Naam (optioneel)",
+          "area": "Gebied",
           "services": "Diensten",
-          "max_level": "Prioriteit tot en met (1 = alleen spoed, 9 = alles)",
-          "city": "Woonplaats",
-          "radius_km": "Straal rond je huis in km (0 = uit)"
+          "max_level": "Welke meldingen"
+        },
+        "data_description": {
+          "api_key": "Begint met sk_",
+          "name": "Bijvoorbeeld Thuis of Werk. Leeg = automatisch.",
+          "services": "Niets aangevinkt = alle diensten"
+        }
+      },
+      "area_radius": {
+        "title": "Rond een plek",
+        "description": "Sleep de cirkel naar de plek en maak hem groter of kleiner. Hij begint op je thuislocatie.",
+        "data": {
+          "location": "Plek en straal"
+        }
+      },
+      "area_regions": {
+        "title": "Veiligheidsregio's",
+        "description": "Kies één of meer regio's.",
+        "data": {
+          "regions": "Veiligheidsregio's"
+        }
+      },
+      "area_city": {
+        "title": "Woonplaats",
+        "description": "Alleen meldingen in deze woonplaats.",
+        "data": {
+          "city": "Woonplaats"
+        },
+        "data_description": {
+          "city": "Naam (bijvoorbeeld Utrecht) of CBS-code"
         }
       },
       "reauth_confirm": {
         "title": "Nieuwe API-sleutel",
         "description": "Je sleutel werkt niet meer (ingetrokken of Sirene Pro verlopen). Plak een nieuwe sleutel; je filters blijven bewaard.",
         "data": {
-          "api_key": "API-sleutel (sk_…)"
+          "api_key": "API-sleutel"
         }
       }
     },
     "error": {
       "invalid_auth": "Sleutel onbekend, ingetrokken of zonder Sirene Pro",
       "invalid_format": "Een API-sleutel begint met sk_",
-      "cannot_connect": "Kan Sirene niet bereiken"
+      "cannot_connect": "Kan Sirene niet bereiken",
+      "area_required": "Kies of vul het gebied in"
     },
     "abort": {
-      "already_configured": "Deze sleutel is al ingesteld",
       "reauth_successful": "Nieuwe sleutel opgeslagen"
     }
   },
@@ -36,12 +64,67 @@
       "init": {
         "title": "Filters",
         "data": {
-          "regions": "Veiligheidsregio's",
+          "area": "Gebied",
           "services": "Diensten",
-          "max_level": "Prioriteit tot en met (1 = alleen spoed, 9 = alles)",
-          "city": "Woonplaats",
-          "radius_km": "Straal rond je huis in km (0 = uit)"
+          "max_level": "Welke meldingen"
+        },
+        "data_description": {
+          "services": "Niets aangevinkt = alle diensten"
         }
+      },
+      "area_radius": {
+        "title": "Rond een plek",
+        "description": "Sleep de cirkel naar de plek en maak hem groter of kleiner. Hij begint op je thuislocatie.",
+        "data": {
+          "location": "Plek en straal"
+        }
+      },
+      "area_regions": {
+        "title": "Veiligheidsregio's",
+        "description": "Kies één of meer regio's.",
+        "data": {
+          "regions": "Veiligheidsregio's"
+        }
+      },
+      "area_city": {
+        "title": "Woonplaats",
+        "description": "Alleen meldingen in deze woonplaats.",
+        "data": {
+          "city": "Woonplaats"
+        },
+        "data_description": {
+          "city": "Naam (bijvoorbeeld Utrecht) of CBS-code"
+        }
+      }
+    },
+    "error": {
+      "area_required": "Kies of vul het gebied in"
+    }
+  },
+  "selector": {
+    "area": {
+      "options": {
+        "radius": "Rond een plek (kaart, begint bij je huis)",
+        "regions": "Veiligheidsregio's",
+        "city": "Woonplaats",
+        "nl": "Heel Nederland"
+      }
+    },
+    "services": {
+      "options": {
+        "BRANDWEER": "Brandweer",
+        "AMBULANCE": "Ambulance",
+        "POLITIE": "Politie",
+        "MMT": "Traumaheli (MMT)",
+        "KNRM": "KNRM (reddingsboot)"
+      }
+    },
+    "max_level": {
+      "options": {
+        "1": "Alleen spoed (A1, P 1, Prio 1)",
+        "2": "Spoed en gepaste spoed (ook A2, P 2)",
+        "3": "Alle inzetten (ook zonder spoed, zoals B-ritten)",
+        "9": "Alles, ook informatieberichten"
       }
     }
   },

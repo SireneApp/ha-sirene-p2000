@@ -10,6 +10,14 @@ CONF_SERVICES = "services"
 CONF_MAX_LEVEL = "max_level"
 CONF_CITY = "city"
 CONF_RADIUS = "radius_km"
+CONF_LAT = "latitude"
+CONF_LON = "longitude"
+CONF_AREA = "area"
+CONF_NAME = "name"
+
+AREA_NL, AREA_RADIUS, AREA_REGIONS, AREA_CITY = "nl", "radius", "regions", "city"
+AREAS = [AREA_RADIUS, AREA_REGIONS, AREA_CITY, AREA_NL]
+LEVELS = ["1", "2", "3", "9"]   # priority_level van de API: 1 spoed, 2 gepaste spoed, 3 geen spoed, 9 alles
 
 SERVICES = ["BRANDWEER", "AMBULANCE", "POLITIE", "MMT", "KNRM"]
 

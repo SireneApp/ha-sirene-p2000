@@ -24,7 +24,7 @@ class LatestSensor(CoordinatorEntity, SensorEntity):
         super().__init__(coord)
         self._attr_unique_id = f"{entry.entry_id}_latest"
         self._attr_attribution = "P2000 via Sirene (sireneapp.nl)"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)}, name="Sirene P2000",
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)}, name=entry.title,
                                             manufacturer="Sirene", entry_type=DeviceEntryType.SERVICE,
                                             configuration_url="https://sireneapp.nl/api/")
 

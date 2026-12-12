@@ -25,15 +25,30 @@ Of met de hand:
 
 Zonder HACS: kopieer `custom_components/sirene_p2000` naar de map `config/custom_components/` en herstart.
 
-## Filters
+## Instellen
 
-| Filter | Uitleg |
+**Gebied**: kies er één.
+
+| Gebied | Uitleg |
 |---|---|
+| Rond een plek | Een cirkel op de kaart. Begint op de thuislocatie van Home Assistant; sleep en vergroot hem naar wens. |
 | Veiligheidsregio's | Eén of meer van de 25 regio's |
-| Diensten | Brandweer, ambulance, politie, MMT (traumaheli), KNRM |
-| Prioriteit tot en met | 1 = alleen spoed (A1, P 1, Prio 1), 2 = ook A2/P 2, 3 = ook B-ritten, 9 = alles |
 | Woonplaats | Naam of CBS-code, bijvoorbeeld `Utrecht` |
-| Straal rond je huis | In km rond de thuislocatie van Home Assistant (0 = uit) |
+| Heel Nederland | Alles |
+
+**Diensten**: brandweer, ambulance, politie, traumaheli (MMT), KNRM. Niets aangevinkt = alle diensten.
+
+**Welke meldingen**:
+
+| Keuze | Betekent |
+|---|---|
+| Alleen spoed | A1, P 1, Prio 1: met zwaailicht en sirene |
+| Spoed en gepaste spoed | Ook A2 en P 2 |
+| Alle inzetten | Ook zonder spoed, zoals besteld ambulancevervoer (B-ritten) |
+| Alles | Ook informatieberichten zonder inzet |
+
+**Meerdere plekken** (bijvoorbeeld Thuis en Werk): voeg de integratie nog een keer toe met dezelfde sleutel. Elk item
+krijgt een eigen sensor; het event vertelt via `area_name` bij welk item de melding hoort.
 
 Filters pas je later aan via **Configureren** op de integratie.
 
@@ -45,7 +60,8 @@ Filters pas je later aan via **Configureren** op de integratie.
 `latitude`, `longitude`, `units`.
 
 **Event `sirene_p2000_melding`**: één per nieuwe melding, met de hele melding als event data (zelfde velden als
-[`/open/v1/messages`](https://sireneapp.nl/api/#melding)). Bij de start vuurt de integratie geen oude meldingen af.
+[`/open/v1/messages`](https://sireneapp.nl/api/#melding)), plus `area_name` en `config_entry_id` van het item.
+Bij de start vuurt de integratie geen oude meldingen af.
 
 De integratie vraagt elke 15 seconden om nieuwe meldingen (`since_id`). Dat is ruim binnen de limiet van 60 per minuut.
 

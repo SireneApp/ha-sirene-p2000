@@ -3,31 +3,59 @@
     "step": {
       "user": {
         "title": "Sirene P2000",
-        "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Leave the filters empty for the whole Netherlands.",
+        "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Want to follow several places (for example Home and Work)? Add the integration again with the same key.",
         "data": {
-          "api_key": "API key (sk_…)",
-          "regions": "Safety regions",
+          "api_key": "API key",
+          "name": "Name (optional)",
+          "area": "Area",
           "services": "Services",
-          "max_level": "Priority up to (1 = urgent only, 9 = everything)",
-          "city": "Town",
-          "radius_km": "Radius around your home in km (0 = off)"
+          "max_level": "Which messages"
+        },
+        "data_description": {
+          "api_key": "Starts with sk_",
+          "name": "For example Home or Work. Empty = automatic.",
+          "services": "Nothing selected = all services"
+        }
+      },
+      "area_radius": {
+        "title": "Around a place",
+        "description": "Drag the circle to the place and resize it. It starts at your home location.",
+        "data": {
+          "location": "Place and radius"
+        }
+      },
+      "area_regions": {
+        "title": "Safety regions",
+        "description": "Pick one or more regions.",
+        "data": {
+          "regions": "Safety regions"
+        }
+      },
+      "area_city": {
+        "title": "Town",
+        "description": "Only messages in this town.",
+        "data": {
+          "city": "Town"
+        },
+        "data_description": {
+          "city": "Name (for example Utrecht) or CBS code"
         }
       },
       "reauth_confirm": {
         "title": "New API key",
         "description": "Your key no longer works (revoked or Sirene Pro expired). Paste a new key; your filters are kept.",
         "data": {
-          "api_key": "API key (sk_…)"
+          "api_key": "API key"
         }
       }
     },
     "error": {
       "invalid_auth": "Unknown or revoked key, or no Sirene Pro",
       "invalid_format": "An API key starts with sk_",
-      "cannot_connect": "Cannot reach Sirene"
+      "cannot_connect": "Cannot reach Sirene",
+      "area_required": "Choose or fill in the area"
     },
     "abort": {
-      "already_configured": "This key is already configured",
       "reauth_successful": "New key saved"
     }
   },
@@ -36,12 +64,67 @@
       "init": {
         "title": "Filters",
         "data": {
-          "regions": "Safety regions",
+          "area": "Area",
           "services": "Services",
-          "max_level": "Priority up to (1 = urgent only, 9 = everything)",
-          "city": "Town",
-          "radius_km": "Radius around your home in km (0 = off)"
+          "max_level": "Which messages"
+        },
+        "data_description": {
+          "services": "Nothing selected = all services"
         }
+      },
+      "area_radius": {
+        "title": "Around a place",
+        "description": "Drag the circle to the place and resize it. It starts at your home location.",
+        "data": {
+          "location": "Place and radius"
+        }
+      },
+      "area_regions": {
+        "title": "Safety regions",
+        "description": "Pick one or more regions.",
+        "data": {
+          "regions": "Safety regions"
+        }
+      },
+      "area_city": {
+        "title": "Town",
+        "description": "Only messages in this town.",
+        "data": {
+          "city": "Town"
+        },
+        "data_description": {
+          "city": "Name (for example Utrecht) or CBS code"
+        }
+      }
+    },
+    "error": {
+      "area_required": "Choose or fill in the area"
+    }
+  },
+  "selector": {
+    "area": {
+      "options": {
+        "radius": "Around a place (map, starts at your home)",
+        "regions": "Safety regions",
+        "city": "Town",
+        "nl": "The whole Netherlands"
+      }
+    },
+    "services": {
+      "options": {
+        "BRANDWEER": "Fire brigade",
+        "AMBULANCE": "Ambulance",
+        "POLITIE": "Police",
+        "MMT": "Air ambulance (MMT)",
+        "KNRM": "KNRM (lifeboat)"
+      }
+    },
+    "max_level": {
+      "options": {
+        "1": "Urgent only (A1, P 1, Prio 1)",
+        "2": "Urgent and semi-urgent (also A2, P 2)",
+        "3": "All dispatches (also non-urgent)",
+        "9": "Everything, including info messages"
       }
     }
   },
