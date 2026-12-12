@@ -31,7 +31,7 @@ def filters_of(hass: HomeAssistant, opts: dict) -> list[tuple[str, object]]:
         if area in (None, AREA_REGIONS):
             out.append(("region", int(r)))
     for s in opts.get(CONF_SERVICES) or []:
-        out.append(("service", s))
+        out.append(("service", str(s).upper()))
     if opts.get(CONF_MAX_LEVEL) and int(opts[CONF_MAX_LEVEL]) < 9:
         out.append(("max_level", int(opts[CONF_MAX_LEVEL])))
     if opts.get(CONF_CITY) and area in (None, AREA_CITY):

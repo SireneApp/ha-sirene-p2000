@@ -27,7 +27,7 @@ def _select(options: list[str], key: str, multiple: bool = False, mode=selector.
 def _main_schema(d: dict) -> dict:
     return {
         vol.Required(CONF_AREA, default=d.get(CONF_AREA, AREA_RADIUS)): _select(AREAS, "area"),
-        vol.Optional(CONF_SERVICES, default=d.get(CONF_SERVICES, [])): _select(SERVICES, "services", multiple=True),
+        vol.Optional(CONF_SERVICES, default=[str(s).lower() for s in d.get(CONF_SERVICES, [])]): _select(SERVICES, "services", multiple=True),
         vol.Required(CONF_MAX_LEVEL, default=str(d.get(CONF_MAX_LEVEL, "9"))): _select(
             LEVELS, "max_level", mode=selector.SelectSelectorMode.DROPDOWN),
     }

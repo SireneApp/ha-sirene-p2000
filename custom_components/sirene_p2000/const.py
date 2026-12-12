@@ -19,7 +19,7 @@ AREA_NL, AREA_RADIUS, AREA_REGIONS, AREA_CITY = "nl", "radius", "regions", "city
 AREAS = [AREA_RADIUS, AREA_REGIONS, AREA_CITY, AREA_NL]
 LEVELS = ["1", "2", "3", "9"]   # priority_level van de API: 1 spoed, 2 gepaste spoed, 3 geen spoed, 9 alles
 
-SERVICES = ["BRANDWEER", "AMBULANCE", "POLITIE", "MMT", "KNRM"]
+SERVICES = ["brandweer", "ambulance", "politie", "mmt", "knrm"]   # API verwacht hoofdletters (filters_of)
 
 REGIONS = {
     1: "Groningen", 2: "Fryslân", 3: "Drenthe", 4: "IJsselland", 5: "Twente", 6: "Noord- en Oost-Gelderland",

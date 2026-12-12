@@ -112,11 +112,11 @@
     },
     "services": {
       "options": {
-        "BRANDWEER": "Fire brigade",
-        "AMBULANCE": "Ambulance",
-        "POLITIE": "Police",
-        "MMT": "Air ambulance (MMT)",
-        "KNRM": "KNRM (lifeboat)"
+        "brandweer": "Fire brigade",
+        "ambulance": "Ambulance",
+        "politie": "Police",
+        "mmt": "Air ambulance (MMT)",
+        "knrm": "KNRM (lifeboat)"
       }
     },
     "max_level": {

@@ -112,11 +112,11 @@
     },
     "services": {
       "options": {
-        "BRANDWEER": "Brandweer",
-        "AMBULANCE": "Ambulance",
-        "POLITIE": "Politie",
-        "MMT": "Traumaheli (MMT)",
-        "KNRM": "KNRM (reddingsboot)"
+        "brandweer": "Brandweer",
+        "ambulance": "Ambulance",
+        "politie": "Politie",
+        "mmt": "Traumaheli (MMT)",
+        "knrm": "KNRM (reddingsboot)"
       }
     },
     "max_level": {
