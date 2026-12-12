@@ -1,89 +1,82 @@
-"""Sirene P2000: P2000-meldingen in Home Assistant via de Sirene Open API.
+"""Sirene P2000: P2000-meldingen en het verloop van incidenten in Home Assistant, via de Sirene Open API.
 
-Pollt /open/v1/messages?since_id= elke 15 s. Elke nieuwe melding wordt een event `sirene_p2000_melding` (voor
-automaties) en de sensor 'Laatste melding' toont de nieuwste.
+Meldingen komen binnen via een Sirene-webhook (direct, als Home Assistant een publiek https-adres heeft) of door
+te pollen. Elke nieuwe melding: event `sirene_p2000_melding`, event-entiteit 'Melding', sensor 'Laatste melding',
+binaire sensor 'Inzet in de buurt' en (optioneel) een punt op de kaart. Het incident van de melding wordt gevolgd:
+nieuwe verloopregels (opschaling, heli, vertrek/aankomst, ingetrokken) worden event `sirene_p2000_update`.
 """
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
 
-from homeassistant.config_entries import ConfigEntry
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.typing import ConfigType
 
-from .api import SireneAuthError, SireneClient, SireneError
-from .const import (AREA_CITY, AREA_RADIUS, AREA_REGIONS, CONF_AREA, CONF_CITY, CONF_KEY, CONF_LAT, CONF_LON,
-                    CONF_MAX_LEVEL, CONF_RADIUS, CONF_REGIONS, CONF_SERVICES, DOMAIN, EVENT, SCAN_SECONDS)
+from . import push
+from .api import SireneClient, SireneError
+from .const import CONF_KEY, CONF_PUSH, DOMAIN
+from .coordinator import SireneCoordinator
+from .incidents import IncidentTracker
 
 log = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.EVENT, Platform.GEO_LOCATION]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+SERVICE_GET_INCIDENT = "get_incident"
+
+type SireneConfigEntry = ConfigEntry[SireneCoordinator]
 
 
-def filters_of(hass: HomeAssistant, opts: dict) -> list[tuple[str, object]]:
-    """Instellingen → API-filters. Zonder 'area' (1.0.0) gelden alle ingevulde filters, met de HA-thuislocatie."""
-    out: list[tuple[str, object]] = []
-    area = opts.get(CONF_AREA)
-    for r in opts.get(CONF_REGIONS) or []:
-        if area in (None, AREA_REGIONS):
-            out.append(("region", int(r)))
-    for s in opts.get(CONF_SERVICES) or []:
-        out.append(("service", str(s).upper()))
-    if opts.get(CONF_MAX_LEVEL) and int(opts[CONF_MAX_LEVEL]) < 9:
-        out.append(("max_level", int(opts[CONF_MAX_LEVEL])))
-    if opts.get(CONF_CITY) and area in (None, AREA_CITY):
-        out.append(("city", opts[CONF_CITY]))
-    if opts.get(CONF_RADIUS) and area in (None, AREA_RADIUS):
-        lat = opts.get(CONF_LAT) or hass.config.latitude
-        lon = opts.get(CONF_LON) or hass.config.longitude
-        out += [("lat", round(lat, 5)), ("lon", round(lon, 5)), ("radius_km", float(opts[CONF_RADIUS]))]
-    return out
-
-
-class SireneCoordinator(DataUpdateCoordinator[dict]):
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        super().__init__(hass, log, name=DOMAIN, config_entry=entry, update_interval=timedelta(seconds=SCAN_SECONDS))
-        self.client = SireneClient(async_get_clientsession(hass), entry.data[CONF_KEY])
-        self.filters = filters_of(hass, {**entry.data, **entry.options})
-        self.entry_id, self.area_name = entry.entry_id, entry.title
-        self.last_id: int | None = None
-        self.latest: dict | None = None
-
-    async def _async_update_data(self) -> dict:
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    async def get_incident(call: ServiceCall) -> ServiceResponse:
+        entries = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
+        if want := call.data.get("config_entry_id"):
+            entries = [e for e in entries if e.entry_id == want]
+        if not entries:
+            raise ServiceValidationError("Geen geladen Sirene P2000-item gevonden",
+                                         translation_domain=DOMAIN, translation_key="no_entry")
         try:
-            if self.last_id is None:   # eerste keer: alleen de nieuwste als stand, geen oude events afvuren
-                data = await self.client.messages(self.filters, None, limit=1)
-                msgs = data.get("messages") or []
-                self.latest = msgs[0] if msgs else None
-                self.last_id = data.get("last_id") or (msgs[0]["id"] if msgs else 0)
-                return {"latest": self.latest, "attribution": data.get("attribution")}
-            data = await self.client.messages(self.filters, self.last_id)
-        except SireneAuthError as e:
-            raise ConfigEntryAuthFailed(str(e)) from e
+            return await entries[0].runtime_data.client.incident(call.data["incident_id"])
         except SireneError as e:
-            raise UpdateFailed(str(e)) from e
-        for m in data.get("messages") or []:   # oudste eerst
-            self.hass.bus.async_fire(EVENT, {**m, "config_entry_id": self.entry_id, "area_name": self.area_name})
-            self.latest = m
-        self.last_id = data.get("last_id") or self.last_id
-        return {"latest": self.latest, "attribution": data.get("attribution")}
+            raise HomeAssistantError(f"Incident niet opgehaald: {e}") from e
 
-
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    coord = SireneCoordinator(hass, entry)
-    await coord.async_config_entry_first_refresh()
-    entry.runtime_data = coord
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(_reload))
+    hass.services.async_register(
+        DOMAIN, SERVICE_GET_INCIDENT, get_incident,
+        schema=vol.Schema({vol.Required("incident_id"): vol.Coerce(int), vol.Optional("config_entry_id"): cv.string}),
+        supports_response=SupportsResponse.ONLY)
     return True
 
 
-async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+async def async_setup_entry(hass: HomeAssistant, entry: SireneConfigEntry) -> bool:
+    coord = SireneCoordinator(hass, entry)
+    coord.tracker = IncidentTracker(hass, coord)
+    await coord.async_config_entry_first_refresh()
+    entry.runtime_data = coord
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coord.tracker.start()
+    entry.async_on_unload(coord.tracker.stop)
+    coord.options_snapshot = (dict(entry.options), entry.title)
+    entry.async_on_unload(entry.add_update_listener(_updated))
+    if {**entry.data, **entry.options}.get(CONF_PUSH, True):
+        entry.async_create_background_task(hass, push.async_enable(hass, entry, coord), f"{DOMAIN} webhook")
+    return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def _updated(hass: HomeAssistant, entry: SireneConfigEntry) -> None:
+    """Alleen herladen als de gebruiker iets veranderde (opties of naam), niet als wij webhookgegevens opslaan."""
+    if entry.runtime_data.options_snapshot != (dict(entry.options), entry.title):
+        await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: SireneConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    client = SireneClient(async_get_clientsession(hass), entry.data[CONF_KEY])
+    await push.async_remove(hass, entry, client)

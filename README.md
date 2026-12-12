@@ -44,26 +44,46 @@ Zonder HACS: kopieer `custom_components/sirene_p2000` naar de map `config/custom
 |---|---|
 | Alleen spoed | A1, P 1, Prio 1: met zwaailicht en sirene |
 | Spoed en gepaste spoed | Ook A2 en P 2 |
-| Alle inzetten | Ook zonder spoed, zoals besteld ambulancevervoer (B-ritten) |
+| Alle inzetten (standaard) | Ook zonder spoed, zoals besteld ambulancevervoer (B-ritten) |
 | Alles | Ook informatieberichten zonder inzet |
 
+**Soort melding**: bijvoorbeeld alleen brand, medisch of ongevallen. Leeg = alles.
+
+**Capcodes**: alleen meldingen voor bepaalde pagers, bijvoorbeeld die van je eigen kazerne (`1234567, 1234568`).
+Handig voor vrijwilligers: kies gebied *Heel Nederland* en vul je capcode in.
+
+**Direct ontvangen**: met [Nabu Casa](https://www.nabucasa.com/) of een eigen https-adres maakt de integratie zelf
+een webhook bij Sirene aan. Meldingen komen dan binnen enkele seconden binnen. Zonder publiek adres haalt hij elke
+15 seconden op. In de diagnose zie je welke van de twee actief is.
+
 **Meerdere plekken** (bijvoorbeeld Thuis en Werk): voeg de integratie nog een keer toe met dezelfde sleutel. Elk item
-krijgt een eigen sensor; het event vertelt via `area_name` bij welk item de melding hoort.
+krijgt eigen entiteiten; events vertellen via `area_name` bij welk item ze horen.
 
 Filters pas je later aan via **Configureren** op de integratie.
 
 ## Wat je krijgt
 
-**Sensor `Laatste melding`**: de P2000-tekst als waarde, met deze attributen:
+| Entiteit | Wat |
+|---|---|
+| Sensor **Laatste melding** | De P2000-tekst, met plaats, straat, dienst, prioriteit, type, coördinaten, `distance_km` en `direction` |
+| Event **Melding** | Gaat af bij elke melding; event-type = dienst (brandweer, ambulance, politie, mmt, knrm). Voor automaties in de editor |
+| Binaire sensor **Inzet in de buurt** | Aan na een melding, standaard 30 minuten (instelbaar) |
+| Sensor **Lopend incident** | Het laatst bijgewerkte incident: kop, status, GRIP, eenheden, heli, laatste verloop en nieuws |
+| Event **Incident-update** | Nieuwe regel in het verloop; event-type = opschaling, heli, ambulance, brandweer, ingetrokken, omgeving |
+| Kaart | Elke melding als punt op de kaart van Home Assistant (uit te zetten) |
 
-`id`, `time`, `service`, `priority`, `priority_level`, `city`, `street`, `region`, `type`, `incident_id`,
-`latitude`, `longitude`, `units`.
+**Events op de bus** (voor YAML):
 
-**Event `sirene_p2000_melding`**: één per nieuwe melding, met de hele melding als event data (zelfde velden als
-[`/open/v1/messages`](https://sireneapp.nl/api/#melding)), plus `area_name` en `config_entry_id` van het item.
-Bij de start vuurt de integratie geen oude meldingen af.
+- `sirene_p2000_melding`: de hele melding (velden van [`/open/v1/messages`](https://sireneapp.nl/api/#melding)),
+  plus `distance_km`, `direction`, `area_name` en `config_entry_id`.
+- `sirene_p2000_update`: `incident_id`, `category`, `kind`, `title`, `detail`, `time`, `headline`, `city`, `street`,
+  `grip`, `area_name`. Bijvoorbeeld *Lifeliner 1 opgestegen* (heli), *Ambulance ter plaatse* (ambulance) of *GRIP 1*
+  (opschaling). Het incident van elke melding wordt 4 uur gevolgd na de laatste nieuwe informatie.
 
-De integratie vraagt elke 15 seconden om nieuwe meldingen (`since_id`). Dat is ruim binnen de limiet van 60 per minuut.
+**Actie `sirene_p2000.get_incident`**: haalt een incident op met alle meldingen en de context (verloop, eenheden,
+plek, omgeving, nieuws). Geeft het antwoord terug als response, te gebruiken in scripts.
+
+Na een herstart haalt de integratie gemiste meldingen in; alleen die van de laatste 10 minuten gaan nog als event af.
 
 ## Voorbeelden
 
@@ -107,11 +127,45 @@ automation:
           flash: long
 ```
 
+Traumaheli opgestegen voor een incident in je gebied:
+
+```yaml
+automation:
+  - alias: "Traumaheli onderweg"
+    triggers:
+      - trigger: event
+        event_type: sirene_p2000_update
+        event_data:
+          category: heli
+    actions:
+      - action: notify.mobile_app_telefoon
+        data:
+          title: "{{ trigger.event.data.title }}"
+          message: "{{ trigger.event.data.headline }}, {{ trigger.event.data.city }}"
+```
+
+Licht aan als je eigen kazerne wordt gealarmeerd (item met je capcode):
+
+```yaml
+automation:
+  - alias: "Uitruk: licht aan"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.kazerne_inzet_in_de_buurt
+        to: "on"
+    actions:
+      - action: light.turn_on
+        target:
+          area_id: hal
+```
+
 ## Problemen
 
 - **Sleutel werkt niet meer**: Home Assistant vraagt vanzelf om een nieuwe sleutel (bijvoorbeeld na intrekken of als
   Sirene Pro verlopen is). Je filters blijven bewaard.
-- **Geen meldingen**: controleer je filters; een kleine straal plus een woonplaats sluit snel alles uit.
+- **Geen meldingen**: controleer je filters; een kleine straal plus diensten, soort en capcodes sluit snel alles uit.
+- **Direct ontvangen werkt niet**: zonder Nabu Casa of extern https-adres valt de integratie terug op elke 15 s
+  ophalen. Download de diagnose om te zien waarom.
 - Vragen of fouten: [maak een issue](https://github.com/SireneApp/ha-sirene-p2000/issues) of kijk op
   [sireneapp.nl/support](https://sireneapp.nl/support/).
 

@@ -1,0 +1,15 @@
+get_incident:
+  fields:
+    incident_id:
+      required: true
+      example: 401548
+      selector:
+        number:
+          min: 1
+          max: 999999999
+          mode: box
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: sirene_p2000

@@ -3,18 +3,28 @@
     "step": {
       "user": {
         "title": "Sirene P2000",
-        "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Want to follow several places (for example Home and Work)? Add the integration again with the same key.",
         "data": {
           "api_key": "API key",
           "name": "Name (optional)",
           "area": "Area",
           "services": "Services",
-          "max_level": "Which messages"
+          "max_level": "Which messages",
+          "types": "Message type",
+          "capcodes": "Capcodes",
+          "push": "Receive instantly",
+          "show_on_map": "Show on the map",
+          "active_minutes": "'Dispatch nearby' stays on"
         },
+        "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Want to follow several places (for example Home and Work)? Add the integration again with the same key.",
         "data_description": {
           "api_key": "Starts with sk_",
           "name": "For example Home or Work. Empty = automatic.",
-          "services": "Nothing selected = all services"
+          "services": "Nothing selected = all services",
+          "types": "Empty = all types",
+          "capcodes": "Only messages for these pagers, for example your own station. Separate several with commas. Empty = all.",
+          "push": "Messages within seconds via a webhook. Works when Home Assistant is reachable from outside (Nabu Casa or your own https address); otherwise polled every 15 seconds.",
+          "show_on_map": "Each message as a point on the map while 'Dispatch nearby' is on",
+          "active_minutes": "How long the binary sensor stays on after a message"
         }
       },
       "area_radius": {
@@ -53,7 +63,8 @@
       "invalid_auth": "Unknown or revoked key, or no Sirene Pro",
       "invalid_format": "An API key starts with sk_",
       "cannot_connect": "Cannot reach Sirene",
-      "area_required": "Choose or fill in the area"
+      "area_required": "Choose or fill in the area",
+      "invalid_capcode": "A capcode has 6 or 7 digits; separate several with commas (max 50)"
     },
     "abort": {
       "reauth_successful": "New key saved"
@@ -66,10 +77,20 @@
         "data": {
           "area": "Area",
           "services": "Services",
-          "max_level": "Which messages"
+          "max_level": "Which messages",
+          "types": "Message type",
+          "capcodes": "Capcodes",
+          "push": "Receive instantly",
+          "show_on_map": "Show on the map",
+          "active_minutes": "'Dispatch nearby' stays on"
         },
         "data_description": {
-          "services": "Nothing selected = all services"
+          "services": "Nothing selected = all services",
+          "types": "Empty = all types",
+          "capcodes": "Only messages for these pagers, for example your own station. Separate several with commas. Empty = all.",
+          "push": "Messages within seconds via a webhook. Works when Home Assistant is reachable from outside (Nabu Casa or your own https address); otherwise polled every 15 seconds.",
+          "show_on_map": "Each message as a point on the map while 'Dispatch nearby' is on",
+          "active_minutes": "How long the binary sensor stays on after a message"
         }
       },
       "area_radius": {
@@ -98,7 +119,8 @@
       }
     },
     "error": {
-      "area_required": "Choose or fill in the area"
+      "area_required": "Choose or fill in the area",
+      "invalid_capcode": "A capcode has 6 or 7 digits; separate several with commas (max 50)"
     }
   },
   "selector": {
@@ -126,13 +148,92 @@
         "3": "All dispatches (also non-urgent)",
         "9": "Everything, including info messages"
       }
+    },
+    "types": {
+      "options": {
+        "brand": "Fire",
+        "medisch": "Medical",
+        "ongeval": "Accident",
+        "verkeer": "Traffic",
+        "gas": "Gas and hazardous materials",
+        "hulp": "Technical rescue",
+        "water": "Water",
+        "dier": "Animals",
+        "alarm": "Automatic alarm",
+        "assist": "Assisting another service",
+        "geweld": "Violence",
+        "orde": "Public order",
+        "info": "Information"
+      }
     }
   },
   "entity": {
     "sensor": {
       "latest": {
         "name": "Latest message"
+      },
+      "incident": {
+        "name": "Ongoing incident"
       }
+    },
+    "binary_sensor": {
+      "active": {
+        "name": "Dispatch nearby"
+      }
+    },
+    "event": {
+      "message": {
+        "name": "Message",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "brandweer": "Fire brigade",
+              "ambulance": "Ambulance",
+              "politie": "Police",
+              "mmt": "Air ambulance",
+              "knrm": "KNRM",
+              "overig": "Other"
+            }
+          }
+        }
+      },
+      "update": {
+        "name": "Incident update",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opschaling": "Scaled up",
+              "heli": "Helicopter",
+              "ambulance": "Ambulance",
+              "brandweer": "Fire brigade",
+              "ingetrokken": "Cancelled",
+              "omgeving": "Traffic and surroundings",
+              "overig": "Other"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "get_incident": {
+      "name": "Get incident",
+      "description": "Fetches an incident with all messages and the context: timeline, units, location, surroundings and news.",
+      "fields": {
+        "incident_id": {
+          "name": "Incident ID",
+          "description": "The incident_id from a message or event"
+        },
+        "config_entry_id": {
+          "name": "Entry",
+          "description": "Which Sirene P2000 entry (key) to use; empty = the first"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_entry": {
+      "message": "No loaded Sirene P2000 entry found"
     }
   }
 }

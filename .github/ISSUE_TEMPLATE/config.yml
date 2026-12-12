@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vragen over de app of je abonnement
+    url: https://sireneapp.nl/support/
+    about: Voor Sirene Pro, je API-sleutel en de app zelf
+  - name: Bij nood
+    url: https://www.112.nl/
+    about: Sirene is geen noodapp. Bel bij nood altijd 112.

@@ -1,0 +1,29 @@
+name: Probleem melden
+description: Er werkt iets niet zoals verwacht
+labels: [bug]
+body:
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat gebeurt er?
+      description: En wat had je verwacht?
+    validations:
+      required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Versies
+      description: Versie van Sirene P2000 en van Home Assistant
+      placeholder: "Sirene P2000 1.2.0, Home Assistant 2026.12.1"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose
+      description: Instellingen › Apparaten en diensten › Sirene P2000 › ⋮ › Diagnose downloaden. Sleutel en geheimen zijn daar al uit gehaald.
+  - type: textarea
+    id: log
+    attributes:
+      label: Logregels
+      render: text

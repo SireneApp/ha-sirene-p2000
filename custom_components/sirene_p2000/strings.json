@@ -3,18 +3,28 @@
     "step": {
       "user": {
         "title": "Sirene P2000",
-        "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Wil je meerdere plekken volgen (bijvoorbeeld Thuis en Werk)? Voeg de integratie dan nog een keer toe met dezelfde sleutel.",
         "data": {
           "api_key": "API-sleutel",
           "name": "Naam (optioneel)",
           "area": "Gebied",
           "services": "Diensten",
-          "max_level": "Welke meldingen"
+          "max_level": "Welke meldingen",
+          "types": "Soort melding",
+          "capcodes": "Capcodes",
+          "push": "Direct ontvangen",
+          "show_on_map": "Op de kaart tonen",
+          "active_minutes": "'Inzet in de buurt' blijft aan"
         },
+        "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Wil je meerdere plekken volgen (bijvoorbeeld Thuis en Werk)? Voeg de integratie dan nog een keer toe met dezelfde sleutel.",
         "data_description": {
           "api_key": "Begint met sk_",
           "name": "Bijvoorbeeld Thuis of Werk. Leeg = automatisch.",
-          "services": "Niets aangevinkt = alle diensten"
+          "services": "Niets aangevinkt = alle diensten",
+          "types": "Leeg = alle soorten",
+          "capcodes": "Alleen meldingen voor deze pagers, bijvoorbeeld je eigen kazerne. Meerdere met komma's. Leeg = alle.",
+          "push": "Meldingen binnen enkele seconden via een webhook. Werkt als Home Assistant van buiten bereikbaar is (Nabu Casa of een eigen https-adres); anders elke 15 seconden ophalen.",
+          "show_on_map": "Elke melding als punt op de kaart, zolang 'Inzet in de buurt' aan blijft",
+          "active_minutes": "Zo lang na een melding staat de binaire sensor aan"
         }
       },
       "area_radius": {
@@ -53,7 +63,8 @@
       "invalid_auth": "Sleutel onbekend, ingetrokken of zonder Sirene Pro",
       "invalid_format": "Een API-sleutel begint met sk_",
       "cannot_connect": "Kan Sirene niet bereiken",
-      "area_required": "Kies of vul het gebied in"
+      "area_required": "Kies of vul het gebied in",
+      "invalid_capcode": "Een capcode is 6 of 7 cijfers; scheid meerdere met komma's (max 50)"
     },
     "abort": {
       "reauth_successful": "Nieuwe sleutel opgeslagen"
@@ -66,10 +77,20 @@
         "data": {
           "area": "Gebied",
           "services": "Diensten",
-          "max_level": "Welke meldingen"
+          "max_level": "Welke meldingen",
+          "types": "Soort melding",
+          "capcodes": "Capcodes",
+          "push": "Direct ontvangen",
+          "show_on_map": "Op de kaart tonen",
+          "active_minutes": "'Inzet in de buurt' blijft aan"
         },
         "data_description": {
-          "services": "Niets aangevinkt = alle diensten"
+          "services": "Niets aangevinkt = alle diensten",
+          "types": "Leeg = alle soorten",
+          "capcodes": "Alleen meldingen voor deze pagers, bijvoorbeeld je eigen kazerne. Meerdere met komma's. Leeg = alle.",
+          "push": "Meldingen binnen enkele seconden via een webhook. Werkt als Home Assistant van buiten bereikbaar is (Nabu Casa of een eigen https-adres); anders elke 15 seconden ophalen.",
+          "show_on_map": "Elke melding als punt op de kaart, zolang 'Inzet in de buurt' aan blijft",
+          "active_minutes": "Zo lang na een melding staat de binaire sensor aan"
         }
       },
       "area_radius": {
@@ -98,7 +119,8 @@
       }
     },
     "error": {
-      "area_required": "Kies of vul het gebied in"
+      "area_required": "Kies of vul het gebied in",
+      "invalid_capcode": "Een capcode is 6 of 7 cijfers; scheid meerdere met komma's (max 50)"
     }
   },
   "selector": {
@@ -126,13 +148,92 @@
         "3": "Alle inzetten (ook zonder spoed, zoals B-ritten)",
         "9": "Alles, ook informatieberichten"
       }
+    },
+    "types": {
+      "options": {
+        "brand": "Brand",
+        "medisch": "Medisch",
+        "ongeval": "Ongeval",
+        "verkeer": "Verkeer",
+        "gas": "Gas en gevaarlijke stoffen",
+        "hulp": "Hulpverlening",
+        "water": "Water",
+        "dier": "Dieren",
+        "alarm": "Automatisch alarm (OMS)",
+        "assist": "Assistentie aan andere dienst",
+        "geweld": "Geweld",
+        "orde": "Openbare orde",
+        "info": "Informatie"
+      }
     }
   },
   "entity": {
     "sensor": {
       "latest": {
         "name": "Laatste melding"
+      },
+      "incident": {
+        "name": "Lopend incident"
       }
+    },
+    "binary_sensor": {
+      "active": {
+        "name": "Inzet in de buurt"
+      }
+    },
+    "event": {
+      "message": {
+        "name": "Melding",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "brandweer": "Brandweer",
+              "ambulance": "Ambulance",
+              "politie": "Politie",
+              "mmt": "Traumaheli",
+              "knrm": "KNRM",
+              "overig": "Overig"
+            }
+          }
+        }
+      },
+      "update": {
+        "name": "Incident-update",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opschaling": "Opschaling",
+              "heli": "Heli",
+              "ambulance": "Ambulance",
+              "brandweer": "Brandweer",
+              "ingetrokken": "Ingetrokken",
+              "omgeving": "Verkeer en omgeving",
+              "overig": "Overig"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "get_incident": {
+      "name": "Incident ophalen",
+      "description": "Haalt een incident op met alle meldingen en de context: verloop, eenheden, plek, omgeving en nieuws.",
+      "fields": {
+        "incident_id": {
+          "name": "Incident-id",
+          "description": "Het incident_id uit een melding of event"
+        },
+        "config_entry_id": {
+          "name": "Item",
+          "description": "Welk Sirene P2000-item (sleutel) gebruiken; leeg = het eerste"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "no_entry": {
+      "message": "Geen geladen Sirene P2000-item gevonden"
     }
   }
 }

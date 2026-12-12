@@ -11,9 +11,11 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import SireneAuthError, SireneClient, SireneError
-from .const import (AREA_CITY, AREA_NL, AREA_RADIUS, AREA_REGIONS, AREAS, CONF_AREA, CONF_CITY, CONF_KEY,
-                    CONF_LAT, CONF_LON, CONF_MAX_LEVEL, CONF_NAME, CONF_RADIUS, CONF_REGIONS, CONF_SERVICES, DOMAIN,
-                    LEVELS, REGIONS, SERVICES)
+from .const import (AREA_CITY, AREA_NL, AREA_RADIUS, AREA_REGIONS, AREAS, CONF_ACTIVE_MIN, CONF_AREA, CONF_CAPCODES,
+                    CONF_CITY, CONF_KEY, CONF_LAT, CONF_LON, CONF_MAP, CONF_MAX_LEVEL, CONF_NAME, CONF_PUSH,
+                    CONF_RADIUS, CONF_REGIONS, CONF_SERVICES, CONF_TYPES, DEFAULT_ACTIVE_MIN, DEFAULT_LEVEL, DOMAIN,
+                    LEVELS, REGIONS, SERVICES, TYPE_GROUPS)
+from .coordinator import parse_capcodes
 
 KEY_SELECTOR = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD))
 REGION_OPTIONS = [selector.SelectOptionDict(value=str(i), label=f"{i} · {name}") for i, name in REGIONS.items()]
@@ -25,12 +27,35 @@ def _select(options: list[str], key: str, multiple: bool = False, mode=selector.
 
 
 def _main_schema(d: dict) -> dict:
+    caps = d.get(CONF_CAPCODES, "")
     return {
         vol.Required(CONF_AREA, default=d.get(CONF_AREA, AREA_RADIUS)): _select(AREAS, "area"),
         vol.Optional(CONF_SERVICES, default=[str(s).lower() for s in d.get(CONF_SERVICES, [])]): _select(SERVICES, "services", multiple=True),
-        vol.Required(CONF_MAX_LEVEL, default=str(d.get(CONF_MAX_LEVEL, "9"))): _select(
+        vol.Required(CONF_MAX_LEVEL, default=str(d.get(CONF_MAX_LEVEL, DEFAULT_LEVEL))): _select(
             LEVELS, "max_level", mode=selector.SelectSelectorMode.DROPDOWN),
+        vol.Optional(CONF_TYPES, default=d.get(CONF_TYPES, [])): _select(
+            TYPE_GROUPS, "types", multiple=True, mode=selector.SelectSelectorMode.DROPDOWN),
+        vol.Optional(CONF_CAPCODES, default=", ".join(caps) if isinstance(caps, list) else caps): str,
+        vol.Required(CONF_PUSH, default=d.get(CONF_PUSH, True)): selector.BooleanSelector(),
+        vol.Required(CONF_MAP, default=d.get(CONF_MAP, True)): selector.BooleanSelector(),
+        vol.Required(CONF_ACTIVE_MIN, default=int(d.get(CONF_ACTIVE_MIN, DEFAULT_ACTIVE_MIN))): selector.NumberSelector(
+            selector.NumberSelectorConfig(min=5, max=240, step=5, unit_of_measurement="min",
+                                          mode=selector.NumberSelectorMode.SLIDER)),
     }
+
+
+def _main_errors(user_input: dict) -> dict:
+    caps = parse_capcodes(user_input.get(CONF_CAPCODES))
+    if any(not c.isdigit() or not 6 <= len(c) <= 7 for c in caps) or len(caps) > 50:
+        return {CONF_CAPCODES: "invalid_capcode"}
+    return {}
+
+
+def _clean_main(user_input: dict) -> dict:
+    out = dict(user_input)
+    out[CONF_CAPCODES] = parse_capcodes(user_input.get(CONF_CAPCODES))
+    out[CONF_ACTIVE_MIN] = int(user_input.get(CONF_ACTIVE_MIN) or DEFAULT_ACTIVE_MIN)
+    return out
 
 
 def _area_schema(hass, area: str, d: dict) -> vol.Schema:
@@ -70,6 +95,8 @@ def _title(d: dict) -> str:
     if d.get(CONF_NAME):
         return d[CONF_NAME]
     area = d.get(CONF_AREA)
+    if area == AREA_NL and d.get(CONF_CAPCODES):
+        return "P2000 capcode " + ", ".join(d[CONF_CAPCODES][:2]) + ("…" if len(d[CONF_CAPCODES]) > 2 else "")
     if area == AREA_RADIUS:
         return f"P2000 binnen {d[CONF_RADIUS]:g} km"
     if area == AREA_REGIONS:
@@ -109,12 +136,15 @@ class SireneConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             key = "".join(user_input[CONF_KEY].split())
-            if not (err := await _check_key(self.hass, key)):
-                self._data = {**user_input, CONF_KEY: key, CONF_NAME: (user_input.get(CONF_NAME) or "").strip()}
+            errors = _main_errors(user_input)
+            if not errors and (err := await _check_key(self.hass, key)):
+                errors["base"] = err
+            if not errors:
+                self._data = {**_clean_main(user_input), CONF_KEY: key,
+                              CONF_NAME: (user_input.get(CONF_NAME) or "").strip()}
                 if user_input[CONF_AREA] == AREA_NL:
                     return self._create(_area_values(AREA_NL, {}))
                 return await self.async_step_area()
-            errors["base"] = err
         d = user_input or {}
         schema = {vol.Required(CONF_KEY, default=d.get(CONF_KEY, self._known_key())): KEY_SELECTOR,
                   vol.Optional(CONF_NAME, default=d.get(CONF_NAME, "")): str,
@@ -169,12 +199,15 @@ class SireneOptionsFlow(config_entries.OptionsFlow):
         return {**self.config_entry.data, **self.config_entry.options}
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._data = user_input
-            if user_input[CONF_AREA] == AREA_NL:
-                return self._save(_area_values(AREA_NL, {}))
-            return await self.async_step_area()
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(_main_schema(self._current())))
+            if not (errors := _main_errors(user_input)):
+                self._data = _clean_main(user_input)
+                if user_input[CONF_AREA] == AREA_NL:
+                    return self._save(_area_values(AREA_NL, {}))
+                return await self.async_step_area()
+        return self.async_show_form(step_id="init", errors=errors,
+                                    data_schema=vol.Schema(_main_schema(user_input or self._current())))
 
     async def async_step_area(self, user_input: dict[str, Any] | None = None):
         area = self._data[CONF_AREA]
