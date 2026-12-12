@@ -1,0 +1,8 @@
+{
+  "name": "Sirene P2000",
+  "render_readme": true,
+  "country": [
+    "NL"
+  ],
+  "homeassistant": "2025.1.0"
+}

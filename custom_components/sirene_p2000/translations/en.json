@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sirene P2000",
+        "description": "Create an API key in the Sirene app: Settings › Sirene Pro › API key. Leave the filters empty for the whole Netherlands.",
+        "data": {
+          "api_key": "API key (sk_…)",
+          "regions": "Safety regions",
+          "services": "Services",
+          "max_level": "Priority up to (1 = urgent only, 9 = everything)",
+          "city": "Town",
+          "radius_km": "Radius around your home in km (0 = off)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "Your key no longer works (revoked or Sirene Pro expired). Paste a new key; your filters are kept.",
+        "data": {
+          "api_key": "API key (sk_…)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Unknown or revoked key, or no Sirene Pro",
+      "invalid_format": "An API key starts with sk_",
+      "cannot_connect": "Cannot reach Sirene"
+    },
+    "abort": {
+      "already_configured": "This key is already configured",
+      "reauth_successful": "New key saved"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Filters",
+        "data": {
+          "regions": "Safety regions",
+          "services": "Services",
+          "max_level": "Priority up to (1 = urgent only, 9 = everything)",
+          "city": "Town",
+          "radius_km": "Radius around your home in km (0 = off)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest": {
+        "name": "Latest message"
+      }
+    }
+  }
+}

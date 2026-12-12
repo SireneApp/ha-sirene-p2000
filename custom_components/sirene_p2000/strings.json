@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sirene P2000",
+        "description": "Maak een API-sleutel in de Sirene-app: Instellingen › Sirene Pro › API-sleutel. Laat filters leeg voor heel Nederland.",
+        "data": {
+          "api_key": "API-sleutel (sk_…)",
+          "regions": "Veiligheidsregio's",
+          "services": "Diensten",
+          "max_level": "Prioriteit tot en met (1 = alleen spoed, 9 = alles)",
+          "city": "Woonplaats",
+          "radius_km": "Straal rond je huis in km (0 = uit)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nieuwe API-sleutel",
+        "description": "Je sleutel werkt niet meer (ingetrokken of Sirene Pro verlopen). Plak een nieuwe sleutel; je filters blijven bewaard.",
+        "data": {
+          "api_key": "API-sleutel (sk_…)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Sleutel onbekend, ingetrokken of zonder Sirene Pro",
+      "invalid_format": "Een API-sleutel begint met sk_",
+      "cannot_connect": "Kan Sirene niet bereiken"
+    },
+    "abort": {
+      "already_configured": "Deze sleutel is al ingesteld",
+      "reauth_successful": "Nieuwe sleutel opgeslagen"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Filters",
+        "data": {
+          "regions": "Veiligheidsregio's",
+          "services": "Diensten",
+          "max_level": "Prioriteit tot en met (1 = alleen spoed, 9 = alles)",
+          "city": "Woonplaats",
+          "radius_km": "Straal rond je huis in km (0 = uit)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest": {
+        "name": "Laatste melding"
+      }
+    }
+  }
+}
