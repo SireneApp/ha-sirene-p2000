@@ -44,6 +44,14 @@ async def async_setup_entry(hass: HomeAssistant, entry, add) -> None:
 
     entry.async_on_unload(async_dispatcher_connect(hass, signal_new(entry.entry_id), new))
 
+    @callback
+    def cleanup() -> None:
+        for point in shown:
+            if point.cancel:
+                point.cancel()
+        shown.clear()
+    entry.async_on_unload(cleanup)
+
 
 class MessagePoint(GeolocationEvent):
     _attr_should_poll = False

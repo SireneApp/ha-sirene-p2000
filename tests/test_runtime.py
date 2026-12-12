@@ -81,6 +81,8 @@ async def test_push_and_poll_dedupe(hass, aioclient_mock):
     assert [e.data["id"] for e in events] == [11, 12]
     assert c.received == {"poll": 1, "push": 1, "catch_up": 0}
     assert hass.states.get("binary_sensor.thuis_dispatch_nearby").state == "on"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 async def test_rate_limit_waits(hass, aioclient_mock):
@@ -126,6 +128,8 @@ async def test_incident_updates(hass, aioclient_mock):
     assert st.state == "Woningbrand" and st.attributes["grip"] == 1 and st.attributes["heli"] == "Lifeliner 1 opgestegen"
     ev = hass.states.get("event.thuis_incident_update")
     assert ev.attributes["event_type"] == "opschaling"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 async def test_get_incident_action_and_diagnostics(hass, aioclient_mock):
