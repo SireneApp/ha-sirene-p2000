@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from homeassistant.components.geo_location import GeolocationEvent
+from homeassistant.components.geo_location import DOMAIN as GEO_DOMAIN, GeolocationEvent
 from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util.location import distance
@@ -17,7 +18,17 @@ ICONS = {"BRANDWEER": "mdi:fire-truck", "AMBULANCE": "mdi:ambulance", "POLITIE":
          "MMT": "mdi:helicopter", "KNRM": "mdi:lifebuoy"}
 
 
+@callback
+def _forget_registered(hass: HomeAssistant, entry) -> None:
+    """Tot en met 1.2.2 kreeg elk punt een vaste plek in het entiteitenregister; ruim die op."""
+    registry = er.async_get(hass)
+    for e in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if e.domain == GEO_DOMAIN and e.unique_id.startswith(f"{entry.entry_id}_msg_"):
+            registry.async_remove(e.entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry, add) -> None:
+    _forget_registered(hass, entry)
     opts = {**entry.data, **entry.options}
     if not opts.get(CONF_MAP, opts.get(CONF_AREA) != AREA_NL):
         return
@@ -31,7 +42,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, add) -> None:
             return
         while len(shown) >= MAX_ON_MAP:
             shown.pop(0).remove()
-        point = MessagePoint(hass, entry, msg)
+        point = MessagePoint(hass, msg)
         shown.append(point)
         add([point])
 
@@ -54,14 +65,15 @@ async def async_setup_entry(hass: HomeAssistant, entry, add) -> None:
 
 
 class MessagePoint(GeolocationEvent):
+    # Bewust geen unique_id: een punt leeft hooguit een paar uur en hoort niet in het entiteitenregister. Achteraf
+    # verwijderen is niet genoeg, want het register bewaart verwijderde entiteiten zolang het item bestaat.
     _attr_should_poll = False
     _attr_source = DOMAIN
     _attr_unit_of_measurement = UnitOfLength.KILOMETERS
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, hass: HomeAssistant, entry, msg: dict) -> None:
+    def __init__(self, hass: HomeAssistant, msg: dict) -> None:
         loc = msg["location"]
-        self._attr_unique_id = f"{entry.entry_id}_msg_{msg['id']}"
         self._attr_name = f"{msg.get('service_label') or 'P2000'} {msg.get('city') or ''}".strip()
         self._attr_latitude, self._attr_longitude = loc["lat"], loc["lon"]
         d = distance(hass.config.latitude, hass.config.longitude, loc["lat"], loc["lon"])

@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## 1.2.3
+
+- Diagnose-download bevat de titel en de naam van je item niet meer. Daar kon je plaats, je capcodes of een eigen
+  naam in staan.
+- Punten op de kaart komen niet meer in het entiteitenregister van Home Assistant. Het register groeide daardoor bij
+  elke melding, en na een herstart kwamen oude punten terug als niet beschikbaar. Achtergebleven punten worden bij de
+  eerste start opgeruimd.
+
 ## 1.2.2 (veiligheid)
 
 - Oude meldingen gaan nooit meer als live event af, ook niet na een lange uitval of via de webhook (alleen de laatste

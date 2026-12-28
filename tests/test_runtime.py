@@ -176,3 +176,57 @@ def test_old_messages_never_fire():
     from custom_components.sirene_p2000.coordinator import _age_minutes
     from custom_components.sirene_p2000.const import CATCH_UP_MINUTES
     assert _age_minutes({"time": "2026-01-01T00:00:00Z"}) > CATCH_UP_MINUTES
+
+
+async def test_diagnostics_leaves_out_title_and_name(hass, aioclient_mock):
+    """De titel bevat de plaats, de capcodes van iemands eigen kazerne of een zelfgekozen naam."""
+    from custom_components.sirene_p2000.diagnostics import async_get_config_entry_diagnostics
+    entry = await _setup(hass, aioclient_mock, {"messages": [], "last_id": 0}, data={**DATA, "name": "Damstraat 12"})
+    hass.config_entries.async_update_entry(entry, title="P2000 capcode 1234567")
+    await hass.async_block_till_done()
+    d = await async_get_config_entry_diagnostics(hass, entry)
+    assert "title" not in d["entry"] and d["entry"]["data"]["name"] == "**REDACTED**"
+    assert "1234567" not in str(d) and "Damstraat" not in str(d)
+
+
+def _map_leftovers(hass):
+    """Kaartpunten in het entiteitenregister, ook de verwijderde: die bewaart Home Assistant zolang het item bestaat."""
+    from homeassistant.helpers import entity_registry as er
+    reg = er.async_get(hass)
+    return ([e.entity_id for e in reg.entities.values() if e.domain == "geo_location"],
+            [k for k in reg.deleted_entities if k[0] == "geo_location"])
+
+
+async def test_map_points_never_reach_the_registry(hass, aioclient_mock, monkeypatch):
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+    from custom_components.sirene_p2000 import geo_location
+    from custom_components.sirene_p2000.const import signal_new
+    monkeypatch.setattr(geo_location, "MAX_ON_MAP", 2)
+    await _setup(hass, aioclient_mock, {"messages": [], "last_id": 0})
+    for mid in (1, 2, 3):   # de derde verdringt de eerste
+        async_dispatcher_send(hass, signal_new("e1"), msg(mid))
+        await hass.async_block_till_done()
+    texts = {s.attributes["text"] for s in hass.states.async_all("geo_location")}
+    assert texts == {"P 1 melding 2", "P 1 melding 3"}
+    assert _map_leftovers(hass) == ([], [])
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=31))
+    await hass.async_block_till_done()
+    assert hass.states.async_all("geo_location") == []
+    assert _map_leftovers(hass) == ([], [])
+
+
+@pytest.mark.parametrize("on_map", [True, False])
+async def test_old_map_points_are_cleaned_up_at_start(hass, aioclient_mock, on_map):
+    """Punten die 1.2.2 en ouder in het register achterlieten verdwijnen, andere entiteiten blijven."""
+    from homeassistant.helpers import entity_registry as er
+    entry = MockConfigEntry(domain=DOMAIN, title="Thuis", data={**DATA, "show_on_map": on_map}, entry_id="e1")
+    entry.add_to_hass(hass)
+    reg = er.async_get(hass)
+    for mid in (1, 2):
+        reg.async_get_or_create("geo_location", DOMAIN, f"e1_msg_{mid}", config_entry=entry)
+    other = reg.async_get_or_create("geo_location", "usgs_earthquakes_feed", "e1_msg_9")
+    aioclient_mock.get(f"{BASE}/messages", json={"messages": [], "last_id": 0})
+    assert await hass.config_entries.async_setup("e1")
+    await hass.async_block_till_done()
+    assert _map_leftovers(hass)[0] == [other.entity_id]
+    assert [e for e in er.async_entries_for_config_entry(reg, "e1") if e.domain == "sensor"]

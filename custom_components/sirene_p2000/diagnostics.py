@@ -5,17 +5,18 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from .const import (CONF_CAPCODES, CONF_CITY, CONF_HOOK_FILTER, CONF_HOOK_SECRET, CONF_HOOK_URL, CONF_KEY, CONF_LAT,
-                    CONF_LON, CONF_WEBHOOK_ID)
+                    CONF_LON, CONF_NAME, CONF_WEBHOOK_ID)
 
-# alles wat naar iemands huis of kazerne wijst gaat eruit: diagnoses belanden in openbare GitHub-issues
+# alles wat naar iemands huis of kazerne wijst gaat eruit: diagnoses belanden in openbare GitHub-issues.
+# Ook de titel van het item ontbreekt daarom bewust: die bevat de plaats, de capcodes of een eigen naam.
 REDACT = {CONF_KEY, CONF_HOOK_SECRET, CONF_HOOK_URL, CONF_WEBHOOK_ID, CONF_LAT, CONF_LON, CONF_HOOK_FILTER, CONF_CITY,
-          CONF_CAPCODES, "latitude", "longitude", "lat", "lon", "city", "capcode"}
+          CONF_CAPCODES, CONF_NAME, "latitude", "longitude", "lat", "lon", "city", "capcode"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict:
     c = entry.runtime_data
     return {
-        "entry": {"title": entry.title, "data": async_redact_data(dict(entry.data), REDACT),
+        "entry": {"data": async_redact_data(dict(entry.data), REDACT),
                   "options": async_redact_data(dict(entry.options), REDACT)},
         "filters": [(k, "**REDACTED**" if k in ("lat", "lon", "city", "capcode") else v) for k, v in c.filters],
         "poll": {"interval_s": c.update_interval.total_seconds() if c.update_interval else None,
